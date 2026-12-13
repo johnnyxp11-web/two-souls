@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TWO SOULS</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #10101c;
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.container {
+  width: 90%;
+  max-width: 430px;
+  text-align: center;
+  padding: 30px 20px;
+  background: #1b1b2b;
+  border-radius: 22px;
+  box-shadow: 0 10px 40px #0005;
+}
+
+h1 {
+  font-size: 38px;
+  letter-spacing: 4px;
+  margin-bottom: 10px;
+}
+
+.subtitle {
+  color: #aaa;
+  margin-bottom: 35px;
+}
+
+button {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 12px;
+  background: #a66cff;
+  color: white;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 12px;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.secondary {
+  background: #343449;
+}
+
+#status {
+  margin-top: 25px;
+  color: #d5baff;
+  min-height: 25px;
+  overflow-wrap: anywhere;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>TWO SOULS</h1>
+
+<p class="subtitle">
+พื้นที่สำหรับคนแปลกหน้าสองคน
+ที่อยากทำความรู้จักกัน
+</p>
+
+<button id="loginBtn" onclick="loginAnonymous()">
+เริ่มต้นใช้งาน
+</button>
+
+<button id="matchBtn" onclick="findRandomMatch()" disabled>
+สุ่มจับคู่
+</button>
+
+<button class="secondary" onclick="cancelMatch()">
+ยกเลิกการรอ
+</button>
+
+<div id="status">กำลังเตรียมระบบ...</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+
+// ==================================
+// TWO SOULS SUPABASE CONFIGURATION
+// ==================================
+
+const SUPABASE_URL = "ใส่_PROJECT_URL";
+const SUPABASE_KEY = "ใส่_PUBLISHABLE_KEY";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let currentUser = null;
+let isSearching = false;
+
+// ==================================
+// STATUS
+// ==================================
+
+function showStatus(message) {
+  document.getElementById("status").textContent = message;
+}
+
+// ==================================
+// ANONYMOUS LOGIN
+// ==================================
+
+async function loginAnonymous() {
+
+  showStatus("กำลังเข้าสู่ระบบ...");
+
+  try {
+
+    const { data: sessionData } =
+      await supabaseClient.auth.getSession();
+
+    if (sessionData.session) {
+      currentUser = sessionData.session.user;
+    } else {
+
+      const { data, error } =
+        await supabaseClient.auth.signInAnonymously();
+
+      if (error) throw error;
+
+      currentUser = data.user;
+    }
+
+    document.getElementById("loginBtn").disabled = true;
+    document.getElementById("matchBtn").disabled = false;
+
+    showStatus("เข้าสู่ระบบสำเร็จ พร้อมจับคู่แล้ว");
+
+  } catch (error) {
+
+    showStatus("เข้าสู่ระบบไม่สำเร็จ: " + error.message);
+
+  }
+}
+
+// ==================================
+// RANDOM MATCH
+// ==================================
+
+async function findRandomMatch() {
+
+  if (isSearching) return;
+
+  if (!currentUser) {
+    await loginAnonymous();
+    if (!currentUser) return;
+  }
+
+  isSearching = true;
+
+  document.getElementById("matchBtn").disabled = true;
+
+  showStatus("กำลังค้นหาคู่สนทนา...");
+
+  try {
+
+    const { data, error } =
+      await supabaseClient.rpc("find_random_match");
+
+    if (error) throw error;
+
+    if (data.status === "matched") {
+
+      showStatus("จับคู่สำเร็จ! ห้องสนทนา: " + data.room_id);
+
+    } else if (data.status === "waiting") {
+
+      showStatus("กำลังรอคนอื่นเข้ามาจับคู่...");
+
+    } else {
+
+      showStatus("ผลการจับคู่: " + JSON.stringify(data));
+
+    }
+
+  } catch (error) {
+
+    showStatus("เกิดข้อผิดพลาด: " + error.message);
+
+  } finally {
+
+    isSearching = false;
+
+    document.getElementById("matchBtn").disabled = false;
+
+  }
+}
+
+// ==================================
+// CANCEL MATCH
+// ==================================
+
+async function cancelMatch() {
+
+  showStatus("ฟังก์ชันยกเลิกคิวยังไม่ได้ติดตั้ง");
+
+}
+
+</script>
+
+</body>
+</html>
